@@ -47,7 +47,7 @@
   .btn {
     border: 1px solid var(--border); background: var(--card); color: var(--text);
     padding: 5px 9px; border-radius: 8px; font-size: 0.74rem; font-weight: 600;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px; user-select: none;
   }
   .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
   .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -108,6 +108,11 @@
   .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); height: 14px; }
 
   .meta-bar { display: flex; justify-content: space-between; font-size: 0.69rem; color: var(--muted); margin-top: 4px; font-weight: 600; }
+
+  .compare-grid {
+    display: inline-grid; grid-template-columns: auto auto; gap: 4px; align-items: center;
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+  }
 </style>
 </head>
 <body>
@@ -118,7 +123,7 @@
 </div>
 
 <div class="layout">
-  <!-- TOP / LEFT: PHOTO + TOOLBAR + SLIDERS + EXPORT (PURPLE ORDER) -->
+  <!-- TOP / LEFT: PHOTO + TOOLBAR + SLIDERS + EXPORT -->
   <div class="panel">
     <input type="file" id="fileInput" accept="image/*" hidden onchange="handleUpload(event)">
     <div class="btn-row">
@@ -126,6 +131,9 @@
       <button class="btn" onclick="document.getElementById('fileInput').click()">+ Add Photo</button>
       <button class="btn" onclick="openFreeCropBox()">Free Crop</button>
       <button class="btn" onclick="resetViewZoom()">1x Zoom</button>
+      <div class="compare-grid" title="Hold 1 sec to view Before">
+        <button class="btn" id="beforeHoldBtn">Before (Hold)</button>
+      </div>
     </div>
 
     <div class="stage-center">
@@ -146,6 +154,7 @@
       <button class="btn btn-warn" id="aiBgBtn" onclick="runAIBackgroundRemoval()">AI Remove BG</button>
       <button class="btn" id="magicToolBtn" onclick="setTool('magic')">Magic BG</button>
       <button class="btn" id="eraseToolBtn" onclick="setTool('erase')">Erase</button>
+      <button class="btn" id="restoreToolBtn" onclick="setTool('restore')">Restore</button>
       <button class="btn" id="smoothToolBtn" onclick="setTool('smooth')">Face Smooth</button>
       <button class="btn" id="undoBtn" onclick="undoEdit()">Undo (0)</button>
       <button class="btn" id="redoBtn" onclick="redoEdit()">Redo (0)</button>
@@ -195,7 +204,7 @@
     </div>
   </div>
 
-  <!-- BOTTOM / RIGHT: RATIO RESIZE + BG COLORS (RED ORDER) -->
+  <!-- BOTTOM / RIGHT: RATIO RESIZE + BG COLORS -->
   <div class="panel">
     <div class="sec-title">1. Resize To Studio Ratio (After Crop)</div>
     <div class="ratio-grid" id="ratioGrid">
@@ -299,6 +308,10 @@ const statusBadge = document.getElementById('statusBadge');
 
 let workCanvas = document.createElement('canvas');
 let workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+let restoreSourceCanvas = document.createElement('canvas');
+let beforeSnapshotCanvas = null;
+let showingBefore = false;
+let holdTimer = null;
 
 const MAX_HISTORY = 100;
 let undoStack = [];
@@ -308,7 +321,7 @@ let bgColor = '';
 let activeTool = 'none';
 let isPainting = false;
 let cropRect = { x: 0, y: 0, w: 0, h: 0 };
-let dragMode = null; // 'move' | 'nw' | 'ne' | 'sw' | 'se'
+let dragMode = null;
 let dragStart = { x: 0, y: 0, rect: null };
 
 let viewScale = 1, panX = 0, panY = 0;
@@ -324,6 +337,16 @@ function cloneCanvas(src) {
   return c;
 }
 
+function syncRestoreSource() {
+  if (!workCanvas.width || !workCanvas.height) return;
+  restoreSourceCanvas = cloneCanvas(workCanvas);
+}
+
+function captureBeforeSnapshot() {
+  if (!workCanvas.width || !workCanvas.height) return;
+  beforeSnapshotCanvas = buildCompositeCanvas();
+}
+
 function updateHistoryButtons() {
   document.getElementById('undoBtn').textContent = `Undo (${undoStack.length})`;
   document.getElementById('redoBtn').textContent = `Redo (${redoStack.length})`;
@@ -331,6 +354,7 @@ function updateHistoryButtons() {
 
 function pushHistory() {
   if (!workCanvas.width || !workCanvas.height) return;
+  captureBeforeSnapshot();
   undoStack.push(cloneCanvas(workCanvas));
   if (undoStack.length > MAX_HISTORY) undoStack.shift();
   redoStack = [];
@@ -380,6 +404,8 @@ function handleUpload(e) {
     workCanvas.width = w; workCanvas.height = h;
     workCtx.clearRect(0, 0, w, h);
     workCtx.drawImage(img, 0, 0, w, h);
+    syncRestoreSource();
+    beforeSnapshotCanvas = null;
     undoStack = []; redoStack = [];
     updateHistoryButtons();
     resetViewZoom();
@@ -430,6 +456,7 @@ function applyFreeCrop() {
   out.width = Math.max(1, Math.round(sw)); out.height = Math.max(1, Math.round(sh));
   out.getContext('2d').drawImage(workCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
   workCanvas = out; workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+  syncRestoreSource();
   cancelCrop();
   renderAll();
   setStatus('Cropped — Pick Ratio');
@@ -460,6 +487,7 @@ function resizeToRatio(el, rw, rh) {
   out.width = outW; out.height = outH;
   out.getContext('2d').drawImage(workCanvas, sx, sy, cropW, cropH, 0, 0, outW, outH);
   workCanvas = out; workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+  syncRestoreSource();
   renderAll();
   setStatus(`Resized ${rw}×${rh}`);
 }
@@ -501,7 +529,7 @@ cropBox.addEventListener('pointermove', e => {
 cropBox.addEventListener('pointerup', () => dragMode = null);
 
 function clearToolHighlights() {
-  ['magicToolBtn', 'eraseToolBtn', 'smoothToolBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
+  ['magicToolBtn', 'eraseToolBtn', 'restoreToolBtn', 'smoothToolBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
 }
 
 function setTool(tool) {
@@ -510,10 +538,12 @@ function setTool(tool) {
   clearToolHighlights();
   if (activeTool === 'magic') { document.getElementById('magicToolBtn').classList.add('active'); setStatus('Magic BG'); }
   if (activeTool === 'erase') { document.getElementById('eraseToolBtn').classList.add('active'); setStatus('Erase'); }
+  if (activeTool === 'restore') { document.getElementById('restoreToolBtn').classList.add('active'); setStatus('Restore Brush'); }
   if (activeTool === 'smooth') { document.getElementById('smoothToolBtn').classList.add('active'); setStatus('Face Smooth'); }
 }
 
 function setBgColor(el, color) {
+  captureBeforeSnapshot();
   bgColor = color;
   document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
   if (el) el.classList.add('active');
@@ -588,6 +618,27 @@ function applyEraseAt(cx, cy, radius) {
   workCtx.restore();
 }
 
+function applyRestoreAt(cx, cy, radius) {
+  if (!restoreSourceCanvas.width || !restoreSourceCanvas.height) return;
+  const temp = document.createElement('canvas');
+  temp.width = workCanvas.width; temp.height = workCanvas.height;
+  const tctx = temp.getContext('2d');
+  tctx.drawImage(restoreSourceCanvas, 0, 0, temp.width, temp.height);
+  tctx.globalCompositeOperation = 'destination-in';
+  const grad = tctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  tctx.fillStyle = grad;
+  tctx.beginPath();
+  tctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  tctx.fill();
+
+  workCtx.save();
+  workCtx.globalCompositeOperation = 'source-over';
+  workCtx.drawImage(temp, 0, 0);
+  workCtx.restore();
+}
+
 function applyFaceSmoothAt(cx, cy, radius) {
   const w = workCanvas.width, h = workCanvas.height;
   const r = Math.max(4, Math.round(radius));
@@ -627,6 +678,7 @@ function canvasCoords(clientX, clientY) {
 function runBrushAt(p) {
   const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
   if (activeTool === 'erase') applyEraseAt(p.x, p.y, rad);
+  else if (activeTool === 'restore') applyRestoreAt(p.x, p.y, rad);
   else if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad);
 }
 
@@ -645,7 +697,7 @@ stageWrap.addEventListener('touchstart', e => {
     }
     const p = canvasCoords(t.clientX, t.clientY);
     if (activeTool === 'magic') magicWandRemove(p.x, p.y);
-    else if (activeTool === 'erase' || activeTool === 'smooth') {
+    else if (activeTool === 'erase' || activeTool === 'restore' || activeTool === 'smooth') {
       pushHistory(); isPainting = true; runBrushAt(p); renderAll();
     }
   }
@@ -684,7 +736,7 @@ stageCanvas.addEventListener('mousedown', e => {
   if (!workCanvas.width) return;
   const p = canvasCoords(e.clientX, e.clientY);
   if (activeTool === 'magic') magicWandRemove(p.x, p.y);
-  else if (activeTool === 'erase' || activeTool === 'smooth') {
+  else if (activeTool === 'erase' || activeTool === 'restore' || activeTool === 'smooth') {
     pushHistory(); isPainting = true; runBrushAt(p); renderAll();
   } else {
     isPanning = true; panStart = { x: e.clientX - panX, y: e.clientY - panY };
@@ -736,14 +788,40 @@ function buildCompositeCanvas() {
 
 function renderAll() {
   if (!workCanvas.width) return;
-  const comp = buildCompositeCanvas();
+  const comp = showingBefore && beforeSnapshotCanvas ? beforeSnapshotCanvas : buildCompositeCanvas();
   stageCanvas.width = comp.width; stageCanvas.height = comp.height;
   stageCtx.clearRect(0, 0, comp.width, comp.height);
   stageCtx.drawImage(comp, 0, 0);
   document.getElementById('imgDims').textContent = `Resolution: ${comp.width} × ${comp.height} px`;
 }
 
+// 1-sec press & hold Before/After viewer
+const beforeHoldBtn = document.getElementById('beforeHoldBtn');
+function startBeforeHold() {
+  if (!workCanvas.width) return;
+  if (!beforeSnapshotCanvas) captureBeforeSnapshot();
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => {
+    showingBefore = true;
+    beforeHoldBtn.classList.add('active');
+    setStatus('Before View');
+    renderAll();
+  }, 1000);
+}
+function stopBeforeHold() {
+  clearTimeout(holdTimer);
+  if (showingBefore) {
+    showingBefore = false;
+    beforeHoldBtn.classList.remove('active');
+    setStatus('After View');
+    renderAll();
+  }
+}
+['mousedown', 'touchstart'].forEach(ev => beforeHoldBtn.addEventListener(ev, e => { e.preventDefault(); startBeforeHold(); }, { passive: false }));
+['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => beforeHoldBtn.addEventListener(ev, stopBeforeHold));
+
 function resetAdjustments() {
+  captureBeforeSnapshot();
   ['briRange:100', 'faceBrightRange:0', 'conRange:100', 'shaRange:0', 'noiRange:0', 'featherRange:1.5'].forEach(pair => {
     const [id, val] = pair.split(':');
     document.getElementById(id).value = val;
