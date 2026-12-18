@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro AI BG Remover & Studio Editor</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --card: #1e293b;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent2: #10b981;
+    --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .topbar {
+    background: #0f172a; border-bottom: 1px solid var(--border);
+    padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px;
+    justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 30;
+  }
+  .brand { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+  .brand span { color: var(--accent); }
+  .status { font-size: 0.78rem; color: var(--accent2); background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); padding: 4px 10px; border-radius: 99px; }
+
+  .layout {
+    max-width: 1280px; margin: 16px auto; padding: 0 14px;
+    display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px;
+  }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+
+  .btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 8px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.active { background: var(--accent); color: #06202a; border-color: var(--accent); }
+  .btn-primary { background: linear-gradient(135deg, #0284c7, #6366f1); border: none; color: #fff; }
+  .btn-success { background: linear-gradient(135deg, #059669, #10b981); border: none; color: #fff; }
+  .btn-warn { background: rgba(245,158,11,0.18); border-color: var(--warn); color: #fde68a; }
+
+  .stage-wrap {
+    position: relative; background:
+      conic-gradient(#334155 25%, #1e293b 0 50%, #334155 0 75%, #1e293b 0) 0 0 / 24px 24px;
+    border: 1px solid var(--border); border-radius: 14px; min-height: 430px;
+    display: grid; place-items: center; overflow: hidden; touch-action: none;
+  }
+  canvas#stageCanvas { max-width: 100%; max-height: 68vh; display: block; cursor: crosshair; }
+
+  .below-photo-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px;
+  }
+
+  .crop-overlay {
+    position: absolute; border: 2px solid #38bdf8;
+    box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
+    display: none; cursor: move; touch-action: none;
+  }
+  .crop-overlay.active { display: block; }
+
+  .sec-title { font-size: 0.86rem; font-weight: 700; color: var(--accent); margin: 12px 0 8px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .ratio-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ratio-chip {
+    padding: 6px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 600;
+    background: var(--card); border: 1px solid var(--border); color: var(--text); cursor: pointer;
+  }
+  .ratio-chip.active { background: var(--accent); color: #06202a; border-color: var(--accent); }
+
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 9px; border: 2px solid #e2e8f0;
+    cursor: pointer; position: relative;
+  }
+  .swatch.active { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .swatch.trans {
+    background: conic-gradient(#cbd5e1 25%, #fff 0 50%, #cbd5e1 0 75%, #fff 0) 0 0 / 12px 12px;
+  }
+
+  .slider-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .slider-group { grid-template-columns: 1fr; } }
+  .ctrl { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+  .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+  .note { font-size: 0.75rem; color: var(--muted); line-height: 1.45; margin-top: 10px; }
+  .meta-bar { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">✨ <span>PRO STUDIO</span> BG Remover</div>
+  <div class="status" id="statusBadge">Ready • Upload Photo</div>
+</div>
+
+<div class="layout">
+  <!-- LEFT: WORKSPACE -->
+  <div class="panel">
+    <div class="btn-row">
+      <input type="file" id="fileInput" accept="image/*" hidden onchange="handleUpload(event)">
+      <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">📁 Upload Image</button>
+      <button class="btn" onclick="openFixedCropBox()">✂️ Fixed Crop</button>
+    </div>
+
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="stageCanvas"></canvas>
+      <div class="crop-overlay" id="cropBox"></div>
+    </div>
+
+    <!-- BG & Retouch controls placed directly BELOW photo -->
+    <div class="below-photo-bar">
+      <button class="btn btn-warn" id="aiBgBtn" onclick="runAIBackgroundRemoval()">🤖 AI Remove BG</button>
+      <button class="btn" id="magicToolBtn" onclick="setTool('magic')">🪄 Magic BG Tool</button>
+      <button class="btn" id="smoothToolBtn" onclick="setTool('smooth')">🖌️ Face Smooth Brush</button>
+      <button class="btn" id="spotToolBtn" onclick="setTool('spot')">🩹 Spot Remover</button>
+      <button class="btn" onclick="undoEdit()">↩ Undo</button>
+    </div>
+
+    <div class="btn-row" id="cropActions" style="display:none; margin-top:10px; margin-bottom:0;">
+      <button class="btn btn-success" onclick="applyCrop()">✂️ Apply Fixed Crop</button>
+      <button class="btn" onclick="cancelCrop()">Cancel Crop</button>
+    </div>
+
+    <div class="meta-bar">
+      <span id="imgDims">Resolution: —</span>
+      <span id="exportEst">Target JPG: ≤ 2.00 MB (300 DPI Tag)</span>
+    </div>
+  </div>
+
+  <!-- RIGHT: CONTROLS -->
+  <div class="panel">
+    <div class="sec-title">1. Fixed Studio Crop Ratios</div>
+    <div class="ratio-grid" id="ratioGrid">
+      <button class="ratio-chip active" onclick="setRatio(this, 3.5/4.5)">Passport 3.5×4.5</button>
+      <button class="ratio-chip" onclick="setRatio(this, 1)">Visa / Square 2×2</button>
+      <button class="ratio-chip" onclick="setRatio(this, 2.5/3)">Stamp 2.5×3</button>
+      <button class="ratio-chip" onclick="setRatio(this, 4/6)">4×6 Photo</button>
+      <button class="ratio-chip" onclick="setRatio(this, 210/297)">A4 Sheet</button>
+      <button class="ratio-chip" onclick="setRatio(this, 85.6/54)">ID / PVC Card</button>
+    </div>
+
+    <div class="sec-title">2. Studio Background Colors & Edge</div>
+    <div class="swatches" id="swatchBar">
+      <div class="swatch trans active" title="Transparent" onclick="setBgColor(this, '')"></div>
+      <div class="swatch" title="White" style="background:#ffffff" onclick="setBgColor(this, '#ffffff')"></div>
+      <div class="swatch" title="Black" style="background:#0f172a" onclick="setBgColor(this, '#0f172a')"></div>
+      <div class="swatch" title="Sky Blue" style="background:#38bdf8" onclick="setBgColor(this, '#38bdf8')"></div>
+      <div class="swatch" title="Blue" style="background:#1d4ed8" onclick="setBgColor(this, '#1d4ed8')"></div>
+      <div class="swatch" title="Soft Blue" style="background:#bfdbfe" onclick="setBgColor(this, '#bfdbfe')"></div>
+      <div class="swatch" title="Deep Blue" style="background:#1e3a8a" onclick="setBgColor(this, '#1e3a8a')"></div>
+      <div class="swatch" title="Green" style="background:#16a34a" onclick="setBgColor(this, '#16a34a')"></div>
+      <input type="color" id="customColorPicker" value="#dbeafe" title="Custom Color" onchange="setBgColor(null, this.value)" style="width:34px;height:30px;border:none;background:none;cursor:pointer;">
+    </div>
+
+    <div class="slider-group" style="margin-top:10px;">
+      <div class="ctrl">
+        <label>Magic Tolerance <span id="tolVal">34</span></label>
+        <input type="range" id="magicTol" min="5" max="110" value="34" oninput="tolVal.textContent=this.value">
+      </div>
+      <div class="ctrl">
+        <label>Soft Edge (Feather) <span id="featherVal">1.5</span></label>
+        <input type="range" id="featherRange" min="0" max="6" step="0.5" value="1.5" oninput="featherVal.textContent=this.value; renderAll()">
+      </div>
+    </div>
+
+    <div class="sec-title">3. Studio Adjustments & Retouch Brush</div>
+    <div class="slider-group">
+      <div class="ctrl">
+        <label>Brightness <span id="briVal">100%</span></label>
+        <input type="range" id="briRange" min="60" max="145" value="100" oninput="briVal.textContent=this.value+'%'; renderAll()">
+      </div>
+      <div class="ctrl">
+        <label>Contrast <span id="conVal">100%</span></label>
+        <input type="range" id="conRange" min="60" max="150" value="100" oninput="conVal.textContent=this.value+'%'; renderAll()">
+      </div>
+      <div class="ctrl">
+        <label>Sharpness <span id="shaVal">0</span></label>
+        <input type="range" id="shaRange" min="0" max="100" value="0" oninput="shaVal.textContent=this.value; renderAll()">
+      </div>
+      <div class="ctrl">
+        <label>Noise Cancel <span id="noiVal">0</span></label>
+        <input type="range" id="noiRange" min="0" max="100" value="0" oninput="noiVal.textContent=this.value; renderAll()">
+      </div>
+      <div class="ctrl">
+        <label>Smoothness <span id="smoVal">0</span></label>
+        <input type="range" id="smoRange" min="0" max="100" value="0" oninput="smoVal.textContent=this.value; renderAll()">
+      </div>
+      <div class="ctrl">
+        <label>Brush Size <span id="brsVal">24</span></label>
+        <input type="range" id="brsRange" min="6" max="90" value="24" oninput="brsVal.textContent=this.value">
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn" onclick="resetAdjustments()">Reset Sliders</button>
+      <button class="btn btn-success" style="flex:1; justify-content:center;" onclick="exportJPEGUnder2MB()">⬇ Download HD JPG (≤ 2MB)</button>
+    </div>
+
+    <p class="note">
+      • <b>सुझाव:</b> इसे <code>https://</code> (GitHub Pages / localhost) पर खोलें, ताकि AI BG मॉडल बिना रुके लोड हो।<br>
+      • <b>Magic BG Tool:</b> दीवार/एक-रंग के बैकग्राउंड पर क्लिक करें।
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import { ImageSegmenter, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
+
+  let segmenter = null;
+  window.runMediaPipeBG = async function(sourceCanvas) {
+    if (!segmenter) {
+      const vision = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+      segmenter = await ImageSegmenter.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
+          delegate: 'GPU'
+        },
+        runningMode: 'IMAGE',
+        outputCategoryMask: false,
+        outputConfidenceMasks: true
+      });
+    }
+
+    const res = segmenter.segment(sourceCanvas);
+    const mask = res.confidenceMasks && res.confidenceMasks[0];
+    if (!mask) throw new Error('No mask returned');
+
+    const w = sourceCanvas.width, h = sourceCanvas.height;
+    const maskData = mask.getAsFloat32Array();
+    const mw = mask.width, mh = mask.height;
+
+    const maskCanvas = document.createElement('canvas');
+    maskCanvas.width = mw; maskCanvas.height = mh;
+    const mctx = maskCanvas.getContext('2d');
+    const mImg = mctx.createImageData(mw, mh);
+    for (let i = 0; i < maskData.length; i++) {
+      const alpha = Math.max(0, Math.min(255, Math.round(maskData[i] * 255)));
+      mImg.data[i * 4] = 255;
+      mImg.data[i * 4 + 1] = 255;
+      mImg.data[i * 4 + 2] = 255;
+      mImg.data[i * 4 + 3] = alpha;
+    }
+    mctx.putImageData(mImg, 0, 0);
+
+    const scaledMask = document.createElement('canvas');
+    scaledMask.width = w; scaledMask.height = h;
+    const sctx = scaledMask.getContext('2d');
+    sctx.filter = 'blur(1.2px)';
+    sctx.drawImage(maskCanvas, 0, 0, w, h);
+
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    const octx = out.getContext('2d');
+    octx.drawImage(sourceCanvas, 0, 0);
+    octx.globalCompositeOperation = 'destination-in';
+    octx.drawImage(scaledMask, 0, 0);
+
+    mask.close();
+    return out;
+  };
+</script>
+
+<script>
+const stageCanvas = document.getElementById('stageCanvas');
+const stageCtx = stageCanvas.getContext('2d');
+const cropBox = document.getElementById('cropBox');
+const statusBadge = document.getElementById('statusBadge');
+
+let workCanvas = document.createElement('canvas');
+let workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+let historyStack = [];
+
+let activeRatio = 3.5 / 4.5;
+let bgColor = '';
+let activeTool = 'none';
+let isPainting = false;
+let cropRect = { x: 0, y: 0, w: 0, h: 0 };
+let dragMode = null, dragStart = { x: 0, y: 0 };
+
+function setStatus(msg) { statusBadge.textContent = msg; }
+
+function pushHistory() {
+  if (!workCanvas.width || !workCanvas.height) return;
+  const snap = document.createElement('canvas');
+  snap.width = workCanvas.width; snap.height = workCanvas.height;
+  snap.getContext('2d').drawImage(workCanvas, 0, 0);
+  historyStack.push(snap);
+  if (historyStack.length > 15) historyStack.shift();
+}
+
+function undoEdit() {
+  if (!historyStack.length) return;
+  const prev = historyStack.pop();
+  workCanvas.width = prev.width; workCanvas.height = prev.height;
+  workCtx.drawImage(prev, 0, 0);
+  renderAll();
+  setStatus('Undo applied');
+}
+
+function handleUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const maxSide = 2200;
+    let w = img.width, h = img.height;
+    if (Math.max(w, h) > maxSide) {
+      const s = maxSide / Math.max(w, h);
+      w = Math.round(w * s); h = Math.round(h * s);
+    }
+    workCanvas.width = w; workCanvas.height = h;
+    workCtx.clearRect(0, 0, w, h);
+    workCtx.drawImage(img, 0, 0, w, h);
+    historyStack = [];
+    renderAll();
+    openFixedCropBox();
+    setStatus('Photo loaded — Crop or AI Remove BG');
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+function setRatio(el, ratio) {
+  activeRatio = ratio;
+  document.querySelectorAll('.ratio-chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (workCanvas.width) openFixedCropBox();
+}
+
+function openFixedCropBox() {
+  if (!workCanvas.width) return;
+  activeTool = 'crop';
+  clearToolHighlights();
+  const rect = stageCanvas.getBoundingClientRect();
+  const offsetX = stageCanvas.offsetLeft, offsetY = stageCanvas.offsetTop;
+  let cw = rect.width * 0.72, ch = cw / activeRatio;
+  if (ch > rect.height * 0.8) { ch = rect.height * 0.8; cw = ch * activeRatio; }
+  cropRect = { x: offsetX + (rect.width - cw) / 2, y: offsetY + (rect.height - ch) / 2, w: cw, h: ch };
+  syncCropOverlay();
+  document.getElementById('cropActions').style.display = 'flex';
+}
+
+function syncCropOverlay() {
+  cropBox.style.left = cropRect.x + 'px';
+  cropBox.style.top = cropRect.y + 'px';
+  cropBox.style.width = cropRect.w + 'px';
+  cropBox.style.height = cropRect.h + 'px';
+  cropBox.classList.add('active');
+}
+
+function cancelCrop() {
+  cropBox.classList.remove('active');
+  document.getElementById('cropActions').style.display = 'none';
+  activeTool = 'none';
+}
+
+function applyCrop() {
+  const rect = stageCanvas.getBoundingClientRect();
+  const scaleX = workCanvas.width / rect.width, scaleY = workCanvas.height / rect.height;
+  const sx = Math.max(0, (cropRect.x - stageCanvas.offsetLeft) * scaleX);
+  const sy = Math.max(0, (cropRect.y - stageCanvas.offsetTop) * scaleY);
+  const sw = Math.min(workCanvas.width - sx, cropRect.w * scaleX);
+  const sh = Math.min(workCanvas.height - sy, cropRect.h * scaleY);
+  pushHistory();
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(sw)); out.height = Math.max(1, Math.round(sh));
+  out.getContext('2d').drawImage(workCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+  workCanvas = out; workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+  cancelCrop();
+  renderAll();
+  setStatus('Fixed ratio crop applied');
+}
+
+cropBox.addEventListener('pointerdown', e => {
+  e.preventDefault(); dragMode = 'move';
+  dragStart = { x: e.clientX - cropRect.x, y: e.clientY - cropRect.y };
+  cropBox.setPointerCapture(e.pointerId);
+});
+cropBox.addEventListener('pointermove', e => {
+  if (dragMode !== 'move') return;
+  const offsetX = stageCanvas.offsetLeft, offsetY = stageCanvas.offsetTop;
+  cropRect.x = Math.max(offsetX, Math.min(offsetX + stageCanvas.clientWidth - cropRect.w, e.clientX - dragStart.x));
+  cropRect.y = Math.max(offsetY, Math.min(offsetY + stageCanvas.clientHeight - cropRect.h, e.clientY - dragStart.y));
+  syncCropOverlay();
+});
+cropBox.addEventListener('pointerup', () => dragMode = null);
+
+function clearToolHighlights() {
+  ['magicToolBtn', 'smoothToolBtn', 'spotToolBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
+}
+
+function setTool(tool) {
+  cancelCrop();
+  activeTool = activeTool === tool ? 'none' : tool;
+  clearToolHighlights();
+  if (activeTool === 'magic') { document.getElementById('magicToolBtn').classList.add('active'); setStatus('Magic Wand: Click solid BG'); }
+  if (activeTool === 'smooth') { document.getElementById('smoothToolBtn').classList.add('active'); setStatus('Face Smooth Brush: Paint skin'); }
+  if (activeTool === 'spot') { document.getElementById('spotToolBtn').classList.add('active'); setStatus('Spot Remover: Tap/drag spots'); }
+}
+
+function setBgColor(el, color) {
+  bgColor = color;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  if (el) el.classList.add('active');
+  renderAll();
+}
+
+async function runAIBackgroundRemoval() {
+  if (!workCanvas.width) return alert('पहले इमेज अपलोड करें।');
+  if (location.protocol === 'file:' || location.protocol === 'content:') {
+    setStatus('Open on https:// or localhost for AI BG');
+    return alert('AI BG मॉडल के लिए पेज को https:// या GitHub Pages/localhost पर खोलें। अभी आप Magic BG Tool से एक क्लिक में दीवार हटा सकते हैं।');
+  }
+  if (!window.runMediaPipeBG) return alert('AI मॉडल लोड हो रहा है, 2 सेकंड बाद दोबारा क्लिक करें।');
+  try {
+    setStatus('AI BG Removing...');
+    pushHistory();
+    const cutCanvas = await window.runMediaPipeBG(workCanvas);
+    workCanvas.width = cutCanvas.width; workCanvas.height = cutCanvas.height;
+    workCtx.clearRect(0, 0, workCanvas.width, workCanvas.height);
+    workCtx.drawImage(cutCanvas, 0, 0);
+    renderAll();
+    setStatus('AI Background Removed!');
+  } catch (err) {
+    console.error(err);
+    setStatus('AI BG failed — use Magic BG Tool');
+  }
+}
+
+function magicWandRemove(px, py) {
+  const tol = parseInt(document.getElementById('magicTol').value, 10);
+  const w = workCanvas.width, h = workCanvas.height;
+  const imgData = workCtx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+  const startIdx = (py * w + px) * 4;
+  if (d[startIdx + 3] === 0) return;
+  const sr = d[startIdx], sg = d[startIdx + 1], sb = d[startIdx + 2];
+  const visited = new Uint8Array(w * h);
+  const stack = [px + py * w];
+  visited[px + py * w] = 1;
+  while (stack.length) {
+    const pos = stack.pop();
+    const x = pos % w, y = (pos - x) / w, i = pos * 4;
+    if (Math.hypot(d[i] - sr, d[i + 1] - sg, d[i + 2] - sb) <= tol) {
+      d[i + 3] = 0;
+      if (x > 0 && !visited[pos - 1]) { visited[pos - 1] = 1; stack.push(pos - 1); }
+      if (x < w - 1 && !visited[pos + 1]) { visited[pos + 1] = 1; stack.push(pos + 1); }
+      if (y > 0 && !visited[pos - w]) { visited[pos - w] = 1; stack.push(pos - w); }
+      if (y < h - 1 && !visited[pos + w]) { visited[pos + w] = 1; stack.push(pos + w); }
+    }
+  }
+  pushHistory();
+  workCtx.putImageData(imgData, 0, 0);
+  renderAll();
+  setStatus('Magic BG removed');
+}
+
+function applyFaceSmoothAt(cx, cy, radius) {
+  const w = workCanvas.width, h = workCanvas.height;
+  const r = Math.max(4, Math.round(radius));
+  const x0 = Math.max(0, cx - r), y0 = Math.max(0, cy - r);
+  const x1 = Math.min(w, cx + r), y1 = Math.min(h, cy + r);
+  const bw = x1 - x0, bh = y1 - y0;
+  if (bw <= 2 || bh <= 2) return;
+  const patch = workCtx.getImageData(x0, y0, bw, bh);
+  const src = new Uint8ClampedArray(patch.data), dst = patch.data;
+  for (let y = 1; y < bh - 1; y++) {
+    for (let x = 1; x < bw - 1; x++) {
+      const dist = Math.hypot((x0 + x) - cx, (y0 + y) - cy);
+      if (dist > r) continue;
+      const falloff = Math.pow(1 - dist / r, 1.4) * 0.65;
+      let sr = 0, sg = 0, sb = 0, cnt = 0;
+      for (let ky = -1; ky <= 1; ky++) for (let kx = -1; kx <= 1; kx++) {
+        const ni = ((y + ky) * bw + (x + kx)) * 4;
+        sr += src[ni]; sg += src[ni + 1]; sb += src[ni + 2]; cnt++;
+      }
+      const i = (y * bw + x) * 4;
+      dst[i] = src[i] * (1 - falloff) + (sr / cnt) * falloff;
+      dst[i + 1] = src[i + 1] * (1 - falloff) + (sg / cnt) * falloff;
+      dst[i + 2] = src[i + 2] * (1 - falloff) + (sb / cnt) * falloff;
+    }
+  }
+  workCtx.putImageData(patch, x0, y0);
+}
+
+function applySpotHealAt(cx, cy, radius) {
+  const r = Math.max(4, Math.round(radius * 0.55));
+  const ring = document.createElement('canvas');
+  ring.width = r * 2; ring.height = r * 2;
+  const rctx = ring.getContext('2d');
+  rctx.filter = 'blur(6px)';
+  rctx.drawImage(workCanvas, cx - r * 2, cy - r, r * 4, r * 2, 0, 0, r * 2, r * 2);
+  workCtx.save();
+  workCtx.beginPath(); workCtx.arc(cx, cy, r * 0.7, 0, Math.PI * 2); workCtx.clip();
+  workCtx.globalAlpha = 0.55;
+  workCtx.drawImage(ring, cx - r, cy - r);
+  workCtx.restore();
+}
+
+function canvasCoords(e) {
+  const rect = stageCanvas.getBoundingClientRect();
+  return {
+    x: Math.floor((e.clientX - rect.left) * (workCanvas.width / rect.width)),
+    y: Math.floor((e.clientY - rect.top) * (workCanvas.height / rect.height))
+  };
+}
+
+stageCanvas.addEventListener('pointerdown', e => {
+  if (!workCanvas.width) return;
+  const p = canvasCoords(e);
+  if (activeTool === 'magic') magicWandRemove(p.x, p.y);
+  else if (activeTool === 'smooth' || activeTool === 'spot') {
+    pushHistory(); isPainting = true;
+    const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
+    if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad); else applySpotHealAt(p.x, p.y, rad);
+    renderAll();
+  }
+});
+stageCanvas.addEventListener('pointermove', e => {
+  if (!isPainting || !workCanvas.width) return;
+  const p = canvasCoords(e);
+  const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
+  if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad); else applySpotHealAt(p.x, p.y, rad);
+  renderAll();
+});
+window.addEventListener('pointerup', () => isPainting = false);
+
+function buildCompositeCanvas() {
+  const out = document.createElement('canvas');
+  out.width = workCanvas.width; out.height = workCanvas.height;
+  const ctx = out.getContext('2d');
+  if (bgColor) { ctx.fillStyle = bgColor; ctx.fillRect(0, 0, out.width, out.height); }
+  const bri = document.getElementById('briRange').value;
+  const con = document.getElementById('conRange').value;
+  const smo = parseInt(document.getElementById('smoRange').value, 10);
+  const noi = parseInt(document.getElementById('noiRange').value, 10);
+  const feather = parseFloat(document.getElementById('featherRange').value);
+  const blurPx = (smo * 0.025) + (noi * 0.02) + (feather * 0.25);
+  ctx.filter = `brightness(${bri}%) contrast(${con}%) blur(${blurPx.toFixed(2)}px)`;
+  ctx.drawImage(workCanvas, 0, 0);
+  ctx.filter = 'none';
+  const sha = parseInt(document.getElementById('shaRange').value, 10);
+  if (sha > 0) {
+    ctx.save(); ctx.globalAlpha = Math.min(0.45, sha / 220); ctx.globalCompositeOperation = 'overlay';
+    ctx.drawImage(workCanvas, 0, 0); ctx.restore();
+  }
+  return out;
+}
+
+function renderAll() {
+  if (!workCanvas.width) return;
+  const comp = buildCompositeCanvas();
+  stageCanvas.width = comp.width; stageCanvas.height = comp.height;
+  stageCtx.clearRect(0, 0, comp.width, comp.height);
+  stageCtx.drawImage(comp, 0, 0);
+  document.getElementById('imgDims').textContent = `Resolution: ${comp.width} × ${comp.height} px`;
+}
+
+function resetAdjustments() {
+  ['briRange:100', 'conRange:100', 'shaRange:0', 'noiRange:0', 'smoRange:0', 'featherRange:1.5'].forEach(pair => {
+    const [id, val] = pair.split(':');
+    document.getElementById(id).value = val;
+    document.getElementById(id).dispatchEvent(new Event('input'));
+  });
+  renderAll();
+}
+
+async function exportJPEGUnder2MB() {
+  if (!workCanvas.width) return alert('पहले इमेज अपलोड करें।');
+  const comp = buildCompositeCanvas();
+  const maxBytes = 2 * 1024 * 1024;
+  let q = 0.96, blob = null;
+  for (let step = 0; step < 8; step++) {
+    blob = await new Promise(r => comp.toBlob(r, 'image/jpeg', q));
+    if (blob && blob.size <= maxBytes) break;
+    q -= 0.06;
+  }
+  const mb = (blob.size / (1024 * 1024)).toFixed(2);
+  document.getElementById('exportEst').textContent = `Exported JPG: ${mb} MB (q=${q.toFixed(2)})`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Studio_Photo_300DPI_${mb}MB.jpg`;
+  a.click();
+  setStatus(`Downloaded ${mb} MB JPEG`);
+}
+</script>
+</body>
+</html>
