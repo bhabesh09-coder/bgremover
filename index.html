@@ -3,68 +3,87 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pro AI BG Remover & Studio Editor</title>
+<title>Pro Studio BG Remover (Light)</title>
 <style>
   :root {
-    --bg: #0b1120;
-    --panel: #111827;
-    --card: #1e293b;
-    --border: #334155;
-    --text: #f8fafc;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --accent2: #10b981;
-    --warn: #f59e0b;
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --card: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --success: #059669;
+    --warn: #d97706;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
-  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 24px; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 32px; }
 
   .topbar {
-    background: #0f172a; border-bottom: 1px solid var(--border);
-    padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px;
+    background: #ffffff; border-bottom: 1px solid var(--border);
+    padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px;
     justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 40;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.05);
   }
   .brand { font-weight: 800; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
   .brand span { color: var(--accent); }
-  .status { font-size: 0.74rem; color: var(--accent2); background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); padding: 3px 9px; border-radius: 99px; }
+  .status {
+    font-size: 0.75rem; font-weight: 600; color: #065f46;
+    background: #d1fae5; border: 1px solid #6ee7b7; padding: 4px 10px; border-radius: 99px;
+  }
+
+  .upload-hero {
+    max-width: 1280px; margin: 14px auto 0; padding: 0 12px;
+    display: flex; justify-content: center;
+  }
+  .upload-box-btn {
+    width: 100%; max-width: 540px;
+    background: linear-gradient(135deg, #2563eb, #0284c7);
+    color: #fff; border: none; border-radius: 16px;
+    padding: 18px 22px; font-size: 1.05rem; font-weight: 800;
+    cursor: pointer; box-shadow: 0 10px 22px rgba(37,99,235,0.22);
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .upload-box-btn small { font-size: 0.78rem; font-weight: 500; opacity: 0.92; }
 
   .layout {
-    max-width: 1280px; margin: 10px auto; padding: 0 10px;
-    display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: start;
+    max-width: 1280px; margin: 12px auto; padding: 0 12px;
+    display: grid; grid-template-columns: 1.12fr 1fr; gap: 12px; align-items: start;
   }
   @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
 
-  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 10px; }
-
-  /* Keep preview close to controls on mobile */
-  .preview-sticky { position: sticky; top: 56px; z-index: 20; background: var(--panel); }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px; box-shadow: 0 2px 10px rgba(15,23,42,0.04);
+  }
+  .preview-sticky { position: sticky; top: 58px; z-index: 20; }
 
   .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
   .btn {
     border: 1px solid var(--border); background: var(--card); color: var(--text);
-    padding: 7px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 600;
+    padding: 7px 11px; border-radius: 9px; font-size: 0.78rem; font-weight: 600;
     cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
   }
-  .btn:hover { border-color: var(--accent); }
-  .btn.active { background: var(--accent); color: #06202a; border-color: var(--accent); }
-  .btn-primary { background: linear-gradient(135deg, #0284c7, #6366f1); border: none; color: #fff; }
-  .btn-success { background: linear-gradient(135deg, #059669, #10b981); border: none; color: #fff; }
-  .btn-warn { background: rgba(245,158,11,0.18); border-color: var(--warn); color: #fde68a; }
+  .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+  .btn-warn { background: #fef3c7; border-color: #f59e0b; color: #78350f; }
 
+  .stage-center {
+    display: flex; justify-content: center; align-items: center;
+    background: #e2e8f0; border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px; min-height: 260px; max-height: 46vh; overflow: hidden;
+  }
   .stage-wrap {
-    position: relative; background:
-      conic-gradient(#334155 25%, #1e293b 0 50%, #334155 0 75%, #1e293b 0) 0 0 / 22px 22px;
-    border: 1px solid var(--border); border-radius: 12px;
-    height: 310px; max-height: 44vh;
-    overflow: hidden; display: flex; align-items: center; justify-content: center;
-    touch-action: none;
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: fit-content; max-width: 100%; max-height: 43vh;
+    background: conic-gradient(#cbd5e1 25%, #ffffff 0 50%, #cbd5e1 0 75%, #ffffff 0) 0 0 / 18px 18px;
+    border-radius: 8px; overflow: hidden; touch-action: none;
   }
-  .stage-inner {
-    transform-origin: center center;
-    will-change: transform;
-    display: flex; align-items: center; justify-content: center;
-  }
-  canvas#stageCanvas { max-width: 100%; max-height: 42vh; display: block; cursor: crosshair; }
+  .stage-inner { transform-origin: center center; will-change: transform; display: flex; }
+  canvas#stageCanvas { max-width: 100%; max-height: 43vh; display: block; cursor: crosshair; }
 
   .below-photo-bar {
     display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
@@ -72,8 +91,8 @@
   }
 
   .crop-overlay {
-    position: absolute; border: 2px solid #38bdf8;
-    box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.62);
+    position: absolute; border: 2px solid #2563eb;
+    box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.55);
     display: none; cursor: move; touch-action: none;
   }
   .crop-overlay.active { display: block; }
@@ -81,22 +100,22 @@
   .sec-title { font-size: 0.78rem; font-weight: 700; color: var(--accent); margin: 10px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; }
   .ratio-grid { display: flex; flex-wrap: wrap; gap: 5px; }
   .ratio-chip {
-    padding: 5px 8px; border-radius: 7px; font-size: 0.73rem; font-weight: 600;
+    padding: 5px 9px; border-radius: 8px; font-size: 0.74rem; font-weight: 600;
     background: var(--card); border: 1px solid var(--border); color: var(--text); cursor: pointer;
   }
-  .ratio-chip.active { background: var(--accent); color: #06202a; border-color: var(--accent); }
+  .ratio-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 
-  .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-  .swatch { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #e2e8f0; cursor: pointer; }
-  .swatch.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .swatch { width: 28px; height: 28px; border-radius: 8px; border: 2px solid #94a3b8; cursor: pointer; }
+  .swatch.active { outline: 3px solid var(--accent); outline-offset: 2px; }
   .swatch.trans { background: conic-gradient(#cbd5e1 25%, #fff 0 50%, #cbd5e1 0 75%, #fff 0) 0 0 / 12px 12px; }
 
   .slider-group { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
   .ctrl { background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; }
-  .ctrl label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  .ctrl label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; font-weight: 600; }
   .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); height: 18px; }
 
-  .meta-bar { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+  .meta-bar { display: flex; justify-content: space-between; font-size: 0.73rem; color: var(--muted); margin-top: 6px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -106,30 +125,41 @@
   <div class="status" id="statusBadge">Ready</div>
 </div>
 
+<!-- 1. BIG CENTERED UPLOAD BOX -->
+<div class="upload-hero">
+  <input type="file" id="fileInput" accept="image/*" hidden onchange="handleUpload(event)">
+  <button class="upload-box-btn" onclick="document.getElementById('fileInput').click()">
+    📁 Upload Image (Tap to Select Photo)
+    <small>Opens Fixed Studio Crop automatically • JPG / PNG / WebP</small>
+  </button>
+</div>
+
 <div class="layout">
-  <!-- LEFT: COMPACT STICKY PREVIEW -->
+  <!-- LEFT: STICKY PREVIEW -->
   <div class="panel preview-sticky">
     <div class="btn-row">
-      <input type="file" id="fileInput" accept="image/*" hidden onchange="handleUpload(event)">
-      <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">Upload Image</button>
       <button class="btn" onclick="openFixedCropBox()">Fixed Crop</button>
       <button class="btn" onclick="resetViewZoom()">Reset Zoom (1x)</button>
+      <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">+ Add Another Photo</button>
     </div>
 
-    <div class="stage-wrap" id="stageWrap">
-      <div class="stage-inner" id="stageInner">
-        <canvas id="stageCanvas"></canvas>
+    <div class="stage-center">
+      <div class="stage-wrap" id="stageWrap">
+        <div class="stage-inner" id="stageInner">
+          <canvas id="stageCanvas"></canvas>
+        </div>
+        <div class="crop-overlay" id="cropBox"></div>
       </div>
-      <div class="crop-overlay" id="cropBox"></div>
     </div>
 
     <div class="below-photo-bar">
       <button class="btn btn-warn" id="aiBgBtn" onclick="runAIBackgroundRemoval()">AI Remove BG</button>
       <button class="btn" id="magicToolBtn" onclick="setTool('magic')">Magic BG</button>
+      <button class="btn" id="eraseToolBtn" onclick="setTool('erase')">Erase Tool</button>
       <button class="btn" id="smoothToolBtn" onclick="setTool('smooth')">Face Smooth</button>
       <button class="btn" id="spotToolBtn" onclick="setTool('spot')">Spot Remover</button>
-      <button class="btn" onclick="undoEdit()">Undo</button>
-      <button class="btn" onclick="redoEdit()">Redo</button>
+      <button class="btn" id="undoBtn" onclick="undoEdit()">Undo (0)</button>
+      <button class="btn" id="redoBtn" onclick="redoEdit()">Redo (0)</button>
     </div>
 
     <div class="btn-row" id="cropActions" style="display:none; margin-top:8px; margin-bottom:0;">
@@ -143,7 +173,7 @@
     </div>
   </div>
 
-  <!-- RIGHT: CONTROLS RIGHT NEXT TO PREVIEW -->
+  <!-- RIGHT: CONTROLS -->
   <div class="panel">
     <div class="sec-title">1. Fixed Studio Crop Ratios</div>
     <div class="ratio-grid" id="ratioGrid">
@@ -165,13 +195,13 @@
       <div class="swatch" title="Soft Blue" style="background:#bfdbfe" onclick="setBgColor(this, '#bfdbfe')"></div>
       <div class="swatch" title="Deep Blue" style="background:#1e3a8a" onclick="setBgColor(this, '#1e3a8a')"></div>
       <div class="swatch" title="Green" style="background:#16a34a" onclick="setBgColor(this, '#16a34a')"></div>
-      <input type="color" id="customColorPicker" value="#dbeafe" title="Custom Color" onchange="setBgColor(null, this.value)" style="width:30px;height:26px;border:none;background:none;cursor:pointer;">
+      <input type="color" id="customColorPicker" value="#dbeafe" title="Custom Color" onchange="setBgColor(null, this.value)" style="width:32px;height:28px;border:none;background:none;cursor:pointer;">
     </div>
 
     <div class="slider-group" style="margin-top:8px;">
       <div class="ctrl">
-        <label>Magic Tolerance <span id="tolVal">34</span></label>
-        <input type="range" id="magicTol" min="5" max="110" value="34" oninput="tolVal.textContent=this.value">
+        <label>Magic Tolerance <span id="tolVal">42</span></label>
+        <input type="range" id="magicTol" min="5" max="140" value="42" oninput="tolVal.textContent=this.value">
       </div>
       <div class="ctrl">
         <label>Soft Edge <span id="featherVal">1.5</span></label>
@@ -179,7 +209,7 @@
       </div>
     </div>
 
-    <div class="sec-title">3. Adjustments & Brush</div>
+    <div class="sec-title">3. Adjustments & Brushes</div>
     <div class="slider-group">
       <div class="ctrl">
         <label>Brightness <span id="briVal">100%</span></label>
@@ -202,8 +232,8 @@
         <input type="range" id="noiRange" min="0" max="100" value="0" oninput="noiVal.textContent=this.value; renderAll()">
       </div>
       <div class="ctrl">
-        <label>Brush Size <span id="brsVal">24</span></label>
-        <input type="range" id="brsRange" min="6" max="90" value="24" oninput="brsVal.textContent=this.value">
+        <label>Brush Size <span id="brsVal">26</span></label>
+        <input type="range" id="brsRange" min="6" max="110" value="26" oninput="brsVal.textContent=this.value">
       </div>
     </div>
 
@@ -215,15 +245,28 @@
 </div>
 
 <script type="module">
-  import { ImageSegmenter, FilesetResolver } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
-
-  let segmenter = null;
-  window.runMediaPipeBG = async function(sourceCanvas) {
-    if (!segmenter) {
-      const vision = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
-      segmenter = await ImageSegmenter.createFromOptions(vision, {
+  // Primary AI BG engine (imgly) + Fallback MediaPipe
+  window.runBestAIBG = async function(sourceCanvas) {
+    if (location.protocol === 'file:' || location.protocol === 'content:') {
+      throw new Error('HTTPS required for AI model');
+    }
+    try {
+      const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm');
+      const blob = await new Promise(res => sourceCanvas.toBlob(res, 'image/png'));
+      const outBlob = await mod.removeBackground(blob, {
+        model: 'medium',
+        output: { format: 'image/png', quality: 1 }
+      });
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = URL.createObjectURL(outBlob); });
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      c.getContext('2d').drawImage(img, 0, 0);
+      return c;
+    } catch (_) {
+      const mp = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const vision = await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      const seg = await mp.ImageSegmenter.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',
           delegate: 'GPU'
@@ -232,43 +275,32 @@
         outputCategoryMask: false,
         outputConfidenceMasks: true
       });
+      const res = seg.segment(sourceCanvas);
+      const mask = res.confidenceMasks[0];
+      const mData = mask.getAsFloat32Array();
+      const mc = document.createElement('canvas');
+      mc.width = mask.width; mc.height = mask.height;
+      const mctx = mc.getContext('2d');
+      const mImg = mctx.createImageData(mask.width, mask.height);
+      for (let i = 0; i < mData.length; i++) {
+        mImg.data[i * 4] = 255; mImg.data[i * 4 + 1] = 255; mImg.data[i * 4 + 2] = 255;
+        mImg.data[i * 4 + 3] = Math.max(0, Math.min(255, Math.round(mData[i] * 255)));
+      }
+      mctx.putImageData(mImg, 0, 0);
+      const sc = document.createElement('canvas');
+      sc.width = sourceCanvas.width; sc.height = sourceCanvas.height;
+      const sctx = sc.getContext('2d');
+      sctx.filter = 'blur(1.5px)';
+      sctx.drawImage(mc, 0, 0, sc.width, sc.height);
+      const out = document.createElement('canvas');
+      out.width = sourceCanvas.width; out.height = sourceCanvas.height;
+      const octx = out.getContext('2d');
+      octx.drawImage(sourceCanvas, 0, 0);
+      octx.globalCompositeOperation = 'destination-in';
+      octx.drawImage(sc, 0, 0);
+      mask.close();
+      return out;
     }
-
-    const res = segmenter.segment(sourceCanvas);
-    const mask = res.confidenceMasks && res.confidenceMasks[0];
-    if (!mask) throw new Error('No mask returned');
-
-    const w = sourceCanvas.width, h = sourceCanvas.height;
-    const maskData = mask.getAsFloat32Array();
-    const mw = mask.width, mh = mask.height;
-
-    const maskCanvas = document.createElement('canvas');
-    maskCanvas.width = mw; maskCanvas.height = mh;
-    const mctx = maskCanvas.getContext('2d');
-    const mImg = mctx.createImageData(mw, mh);
-    for (let i = 0; i < maskData.length; i++) {
-      mImg.data[i * 4] = 255;
-      mImg.data[i * 4 + 1] = 255;
-      mImg.data[i * 4 + 2] = 255;
-      mImg.data[i * 4 + 3] = Math.max(0, Math.min(255, Math.round(maskData[i] * 255)));
-    }
-    mctx.putImageData(mImg, 0, 0);
-
-    const scaledMask = document.createElement('canvas');
-    scaledMask.width = w; scaledMask.height = h;
-    const sctx = scaledMask.getContext('2d');
-    sctx.filter = 'blur(1.2px)';
-    sctx.drawImage(maskCanvas, 0, 0, w, h);
-
-    const out = document.createElement('canvas');
-    out.width = w; out.height = h;
-    const octx = out.getContext('2d');
-    octx.drawImage(sourceCanvas, 0, 0);
-    octx.globalCompositeOperation = 'destination-in';
-    octx.drawImage(scaledMask, 0, 0);
-
-    mask.close();
-    return out;
   };
 </script>
 
@@ -282,17 +314,18 @@ const statusBadge = document.getElementById('statusBadge');
 
 let workCanvas = document.createElement('canvas');
 let workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+
+const MAX_HISTORY = 100;
 let undoStack = [];
 let redoStack = [];
 
 let activeRatio = 3.5 / 4.5;
 let bgColor = '';
-let activeTool = 'none'; // 'crop' | 'magic' | 'smooth' | 'spot'
+let activeTool = 'none'; // 'crop' | 'magic' | 'erase' | 'smooth' | 'spot'
 let isPainting = false;
 let cropRect = { x: 0, y: 0, w: 0, h: 0 };
 let dragMode = null, dragStart = { x: 0, y: 0 };
 
-// 2-finger pinch zoom + 1-finger pan
 let viewScale = 1, panX = 0, panY = 0;
 let pinchStartDist = 0, pinchStartScale = 1, isPinching = false;
 let panStart = { x: 0, y: 0 }, isPanning = false;
@@ -306,30 +339,36 @@ function cloneCanvas(src) {
   return c;
 }
 
+function updateHistoryButtons() {
+  document.getElementById('undoBtn').textContent = `Undo (${undoStack.length})`;
+  document.getElementById('redoBtn').textContent = `Redo (${redoStack.length})`;
+}
+
 function pushHistory() {
   if (!workCanvas.width || !workCanvas.height) return;
   undoStack.push(cloneCanvas(workCanvas));
-  if (undoStack.length > 20) undoStack.shift();
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
   redoStack = [];
+  updateHistoryButtons();
 }
 
 function undoEdit() {
   if (!undoStack.length) return;
   redoStack.push(cloneCanvas(workCanvas));
-  const prev = undoStack.pop();
-  workCanvas = prev;
+  workCanvas = undoStack.pop();
   workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
   renderAll();
+  updateHistoryButtons();
   setStatus('Undo');
 }
 
 function redoEdit() {
   if (!redoStack.length) return;
   undoStack.push(cloneCanvas(workCanvas));
-  const next = redoStack.pop();
-  workCanvas = next;
+  workCanvas = redoStack.pop();
   workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
   renderAll();
+  updateHistoryButtons();
   setStatus('Redo');
 }
 
@@ -357,18 +396,21 @@ function handleUpload(e) {
     workCtx.clearRect(0, 0, w, h);
     workCtx.drawImage(img, 0, 0, w, h);
     undoStack = []; redoStack = [];
+    updateHistoryButtons();
     resetViewZoom();
     renderAll();
-    setStatus('Loaded');
+    openFixedCropBox();
+    setStatus('Loaded — Adjust crop');
   };
   img.src = URL.createObjectURL(file);
+  e.target.value = '';
 }
 
 function setRatio(el, ratio) {
   activeRatio = ratio;
   document.querySelectorAll('.ratio-chip').forEach(c => c.classList.remove('active'));
   if (el) el.classList.add('active');
-  if (workCanvas.width && activeTool === 'crop') openFixedCropBox();
+  if (workCanvas.width) openFixedCropBox();
 }
 
 function openFixedCropBox() {
@@ -376,12 +418,10 @@ function openFixedCropBox() {
   resetViewZoom();
   activeTool = 'crop';
   clearToolHighlights();
-  const rect = stageCanvas.getBoundingClientRect();
-  const wrapRect = stageWrap.getBoundingClientRect();
-  const ox = rect.left - wrapRect.left, oy = rect.top - wrapRect.top;
-  let cw = rect.width * 0.72, ch = cw / activeRatio;
-  if (ch > rect.height * 0.85) { ch = rect.height * 0.85; cw = ch * activeRatio; }
-  cropRect = { x: ox + (rect.width - cw) / 2, y: oy + (rect.height - ch) / 2, w: cw, h: ch };
+  const w = stageWrap.clientWidth, h = stageWrap.clientHeight;
+  let cw = w * 0.76, ch = cw / activeRatio;
+  if (ch > h * 0.88) { ch = h * 0.88; cw = ch * activeRatio; }
+  cropRect = { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch };
   syncCropOverlay();
   document.getElementById('cropActions').style.display = 'flex';
 }
@@ -402,9 +442,10 @@ function cancelCrop() {
 
 function applyCrop() {
   const rect = stageCanvas.getBoundingClientRect();
+  const wrapRect = stageWrap.getBoundingClientRect();
   const scaleX = workCanvas.width / rect.width, scaleY = workCanvas.height / rect.height;
-  const sx = Math.max(0, (cropRect.x - (rect.left - stageWrap.getBoundingClientRect().left)) * scaleX);
-  const sy = Math.max(0, (cropRect.y - (rect.top - stageWrap.getBoundingClientRect().top)) * scaleY);
+  const sx = Math.max(0, (cropRect.x - (rect.left - wrapRect.left)) * scaleX);
+  const sy = Math.max(0, (cropRect.y - (rect.top - wrapRect.top)) * scaleY);
   const sw = Math.min(workCanvas.width - sx, cropRect.w * scaleX);
   const sh = Math.min(workCanvas.height - sy, cropRect.h * scaleY);
   pushHistory();
@@ -431,16 +472,17 @@ cropBox.addEventListener('pointermove', e => {
 cropBox.addEventListener('pointerup', () => dragMode = null);
 
 function clearToolHighlights() {
-  ['magicToolBtn', 'smoothToolBtn', 'spotToolBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
+  ['magicToolBtn', 'eraseToolBtn', 'smoothToolBtn', 'spotToolBtn'].forEach(id => document.getElementById(id).classList.remove('active'));
 }
 
 function setTool(tool) {
   cancelCrop();
   activeTool = activeTool === tool ? 'none' : tool;
   clearToolHighlights();
-  if (activeTool === 'magic') { document.getElementById('magicToolBtn').classList.add('active'); setStatus('Magic BG'); }
-  if (activeTool === 'smooth') { document.getElementById('smoothToolBtn').classList.add('active'); setStatus('Face Smooth'); }
-  if (activeTool === 'spot') { document.getElementById('spotToolBtn').classList.add('active'); setStatus('Spot Remover'); }
+  if (activeTool === 'magic') { document.getElementById('magicToolBtn').classList.add('active'); setStatus('Magic BG: Tap solid color'); }
+  if (activeTool === 'erase') { document.getElementById('eraseToolBtn').classList.add('active'); setStatus('Erase Tool: Paint to remove'); }
+  if (activeTool === 'smooth') { document.getElementById('smoothToolBtn').classList.add('active'); setStatus('Face Smooth: Paint skin'); }
+  if (activeTool === 'spot') { document.getElementById('spotToolBtn').classList.add('active'); setStatus('Spot Remover: Tap spots'); }
 }
 
 function setBgColor(el, color) {
@@ -452,50 +494,71 @@ function setBgColor(el, color) {
 
 async function runAIBackgroundRemoval() {
   if (!workCanvas.width) return alert('Upload an image first.');
-  if (location.protocol === 'file:' || location.protocol === 'content:') {
-    setStatus('Use https:// for AI BG');
-    return alert('Open via https:// (GitHub Pages) for AI BG Removal.');
-  }
-  if (!window.runMediaPipeBG) return alert('AI model still loading, try again.');
+  if (!window.runBestAIBG) return alert('AI engine loading, try again.');
   try {
-    setStatus('Removing BG...');
+    setStatus('AI Removing BG...');
     pushHistory();
-    const cutCanvas = await window.runMediaPipeBG(workCanvas);
-    workCanvas = cutCanvas;
+    const cut = await window.runBestAIBG(workCanvas);
+    workCanvas = cut;
     workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
     renderAll();
-    setStatus('BG Removed');
+    setStatus('AI BG Removed');
   } catch (err) {
     console.error(err);
-    setStatus('AI BG Failed');
+    setStatus('Use https:// or Magic BG');
+    alert('AI BG requires https:// (GitHub Pages). Use Magic BG or Erase Tool for instant removal.');
   }
 }
 
+// Flood-fill Magic Wand (Photoshop 7.0 style)
 function magicWandRemove(px, py) {
   const tol = parseInt(document.getElementById('magicTol').value, 10);
   const w = workCanvas.width, h = workCanvas.height;
+  if (px < 0 || py < 0 || px >= w || py >= h) return;
+
   const imgData = workCtx.getImageData(0, 0, w, h);
   const d = imgData.data;
   const startIdx = (py * w + px) * 4;
   if (d[startIdx + 3] === 0) return;
   const sr = d[startIdx], sg = d[startIdx + 1], sb = d[startIdx + 2];
+
   const visited = new Uint8Array(w * h);
-  const stack = [px + py * w];
-  visited[px + py * w] = 1;
-  while (stack.length) {
-    const pos = stack.pop();
-    const x = pos % w, y = (pos - x) / w, i = pos * 4;
-    if (Math.hypot(d[i] - sr, d[i + 1] - sg, d[i + 2] - sb) <= tol) {
+  const stack = new Int32Array(w * h);
+  let sp = 0;
+  stack[sp++] = py * w + px;
+  visited[py * w + px] = 1;
+
+  while (sp > 0) {
+    const pos = stack[--sp];
+    const x = pos % w;
+    const y = (pos - x) / w;
+    const i = pos * 4;
+    const diff = Math.max(Math.abs(d[i] - sr), Math.abs(d[i + 1] - sg), Math.abs(d[i + 2] - sb));
+    if (diff <= tol) {
       d[i + 3] = 0;
-      if (x > 0 && !visited[pos - 1]) { visited[pos - 1] = 1; stack.push(pos - 1); }
-      if (x < w - 1 && !visited[pos + 1]) { visited[pos + 1] = 1; stack.push(pos + 1); }
-      if (y > 0 && !visited[pos - w]) { visited[pos - w] = 1; stack.push(pos - w); }
-      if (y < h - 1 && !visited[pos + w]) { visited[pos + w] = 1; stack.push(pos + w); }
+      if (x > 0 && !visited[pos - 1]) { visited[pos - 1] = 1; stack[sp++] = pos - 1; }
+      if (x < w - 1 && !visited[pos + 1]) { visited[pos + 1] = 1; stack[sp++] = pos + 1; }
+      if (y > 0 && !visited[pos - w]) { visited[pos - w] = 1; stack[sp++] = pos - w; }
+      if (y < h - 1 && !visited[pos + w]) { visited[pos + w] = 1; stack[sp++] = pos + w; }
     }
   }
   pushHistory();
   workCtx.putImageData(imgData, 0, 0);
   renderAll();
+  setStatus('Magic BG removed');
+}
+
+function applyEraseAt(cx, cy, radius) {
+  workCtx.save();
+  workCtx.globalCompositeOperation = 'destination-out';
+  const grad = workCtx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  workCtx.fillStyle = grad;
+  workCtx.beginPath();
+  workCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+  workCtx.fill();
+  workCtx.restore();
 }
 
 function applyFaceSmoothAt(cx, cy, radius) {
@@ -548,31 +611,30 @@ function canvasCoords(clientX, clientY) {
   };
 }
 
-// Touch gestures: 2-finger zoom, 1-finger pan when zoomed or tool='none', tool actions when active
+function runBrushAt(p) {
+  const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
+  if (activeTool === 'erase') applyEraseAt(p.x, p.y, rad);
+  else if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad);
+  else if (activeTool === 'spot') applySpotHealAt(p.x, p.y, rad);
+}
+
 stageWrap.addEventListener('touchstart', e => {
   if (e.touches.length === 2) {
     isPinching = true; isPanning = false; isPainting = false;
-    pinchStartDist = Math.hypot(
-      e.touches[0].clientX - e.touches[1].clientX,
-      e.touches[0].clientY - e.touches[1].clientY
-    );
+    pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     pinchStartScale = viewScale;
     return;
   }
   if (e.touches.length === 1 && workCanvas.width) {
     const t = e.touches[0];
-    if (activeTool === 'none' || viewScale > 1.05 && activeTool === 'crop') {
-      isPanning = true;
-      panStart = { x: t.clientX - panX, y: t.clientY - panY };
+    if (activeTool === 'none') {
+      isPanning = true; panStart = { x: t.clientX - panX, y: t.clientY - panY };
       return;
     }
     const p = canvasCoords(t.clientX, t.clientY);
     if (activeTool === 'magic') magicWandRemove(p.x, p.y);
-    else if (activeTool === 'smooth' || activeTool === 'spot') {
-      pushHistory(); isPainting = true;
-      const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
-      if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad); else applySpotHealAt(p.x, p.y, rad);
-      renderAll();
+    else if (activeTool === 'erase' || activeTool === 'smooth' || activeTool === 'spot') {
+      pushHistory(); isPainting = true; runBrushAt(p); renderAll();
     }
   }
 }, { passive: true });
@@ -580,10 +642,7 @@ stageWrap.addEventListener('touchstart', e => {
 stageWrap.addEventListener('touchmove', e => {
   if (isPinching && e.touches.length === 2) {
     e.preventDefault();
-    const dist = Math.hypot(
-      e.touches[0].clientX - e.touches[1].clientX,
-      e.touches[0].clientY - e.touches[1].clientY
-    );
+    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     if (pinchStartDist > 0) {
       viewScale = Math.max(1, Math.min(4, pinchStartScale * (dist / pinchStartDist)));
       applyTransform();
@@ -593,17 +652,13 @@ stageWrap.addEventListener('touchmove', e => {
   if (isPanning && e.touches.length === 1) {
     e.preventDefault();
     const t = e.touches[0];
-    panX = t.clientX - panStart.x;
-    panY = t.clientY - panStart.y;
+    panX = t.clientX - panStart.x; panY = t.clientY - panStart.y;
     applyTransform();
     return;
   }
   if (isPainting && e.touches.length === 1) {
     e.preventDefault();
-    const t = e.touches[0];
-    const p = canvasCoords(t.clientX, t.clientY);
-    const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
-    if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad); else applySpotHealAt(p.x, p.y, rad);
+    runBrushAt(canvasCoords(e.touches[0].clientX, e.touches[0].clientY));
     renderAll();
   }
 }, { passive: false });
@@ -613,27 +668,20 @@ stageWrap.addEventListener('touchend', e => {
   if (e.touches.length === 0) { isPanning = false; isPainting = false; }
 });
 
-// Mouse support for desktop
 stageCanvas.addEventListener('mousedown', e => {
   if (!workCanvas.width) return;
   const p = canvasCoords(e.clientX, e.clientY);
   if (activeTool === 'magic') magicWandRemove(p.x, p.y);
-  else if (activeTool === 'smooth' || activeTool === 'spot') {
-    pushHistory(); isPainting = true;
-    const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
-    if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad); else applySpotHealAt(p.x, p.y, rad);
-    renderAll();
+  else if (activeTool === 'erase' || activeTool === 'smooth' || activeTool === 'spot') {
+    pushHistory(); isPainting = true; runBrushAt(p); renderAll();
   } else {
-    isPanning = true;
-    panStart = { x: e.clientX - panX, y: e.clientY - panY };
+    isPanning = true; panStart = { x: e.clientX - panX, y: e.clientY - panY };
   }
 });
 window.addEventListener('mousemove', e => {
   if (isPanning) { panX = e.clientX - panStart.x; panY = e.clientY - panStart.y; applyTransform(); return; }
   if (!isPainting || !workCanvas.width) return;
-  const p = canvasCoords(e.clientX, e.clientY);
-  const rad = parseInt(document.getElementById('brsRange').value, 10) * (workCanvas.width / 1000);
-  if (activeTool === 'smooth') applyFaceSmoothAt(p.x, p.y, rad); else applySpotHealAt(p.x, p.y, rad);
+  runBrushAt(canvasCoords(e.clientX, e.clientY));
   renderAll();
 });
 window.addEventListener('mouseup', () => { isPanning = false; isPainting = false; });
@@ -657,7 +705,6 @@ function buildCompositeCanvas() {
   ctx.drawImage(workCanvas, 0, 0);
   ctx.filter = 'none';
 
-  // Soft fairness lift
   if (faceBright > 0) {
     ctx.save();
     ctx.globalAlpha = Math.min(0.28, faceBright / 220);
@@ -667,14 +714,10 @@ function buildCompositeCanvas() {
     ctx.restore();
   }
 
-  // Sharpness pass
   const sha = parseInt(document.getElementById('shaRange').value, 10);
   if (sha > 0) {
-    ctx.save();
-    ctx.globalAlpha = Math.min(0.45, sha / 220);
-    ctx.globalCompositeOperation = 'overlay';
-    ctx.drawImage(workCanvas, 0, 0);
-    ctx.restore();
+    ctx.save(); ctx.globalAlpha = Math.min(0.45, sha / 220); ctx.globalCompositeOperation = 'overlay';
+    ctx.drawImage(workCanvas, 0, 0); ctx.restore();
   }
   return out;
 }
